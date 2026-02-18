@@ -9,7 +9,7 @@ import org.example.videoapi21.Request.CreateVidoeEntityRequest;
 import org.example.videoapi21.Request.VideoUpdateRequest;
 import org.example.videoapi21.Response.ThumbnailUpdateResponse;
 import org.example.videoapi21.Response.VideoCreateResponse;
-import org.example.videoapi21.Service.VideoService;
+import org.example.videoapi21.Service.VideoServiceImplOld;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,12 +32,12 @@ public class VideoController {
     private static final String VIDEO_DIR = "video";
     private final Path videoStorage = Paths.get(VIDEO_DIR);
 
-    private final VideoService videoService;
+    private final VideoServiceImplOld videoServiceImplOld;
     private final VideoRepository videoRepository;
 
-    public VideoController(VideoService videoService, VideoRepository videoRepository) throws IOException {
+    public VideoController(VideoServiceImplOld videoServiceImplOld, VideoRepository videoRepository) throws IOException {
         Files.createDirectories(videoStorage);
-        this.videoService = videoService;
+        this.videoServiceImplOld = videoServiceImplOld;
         this.videoRepository = videoRepository;
     }
 
@@ -50,7 +50,7 @@ public class VideoController {
             HttpServletRequest request) throws Exception {
 
         CreateVidoeEntityRequest createVidoeEntityRequest = new CreateVidoeEntityRequest(title, description);
-        return videoService.createVideoWithFilesUpload(videoFile, thumbnailFile, createVidoeEntityRequest, request);
+        return videoServiceImplOld.createVideoWithFilesUpload(videoFile, thumbnailFile, createVidoeEntityRequest, request);
     }
 
 
@@ -63,7 +63,7 @@ public class VideoController {
     @GetMapping("/{uuid}/playlist.m3u8")
     public ResponseEntity<FileSystemResource> getPlaylist(@PathVariable String uuid) {
         UUID videoUUID = UUID.fromString(uuid);
-        return videoService.getVideoFromUUID(videoUUID);
+        return videoServiceImplOld.getVideoFromUUID(videoUUID);
     }
 
     @GetMapping("/{uuid}/{segment}.ts")
@@ -71,23 +71,23 @@ public class VideoController {
             @PathVariable String uuid,
             @PathVariable String segment) {
         UUID videoUUID = UUID.fromString(uuid);
-        return videoService.getSegmentFile(videoUUID, segment);
+        return videoServiceImplOld.getSegmentFile(videoUUID, segment);
     }
 
     @GetMapping("/recent")
     public ResponseEntity<Page<Video>> getRecentVideos(Pageable pageable) {
-        return videoService.getRecentVideos(pageable);
+        return videoServiceImplOld.getRecentVideos(pageable);
     }
 
     @GetMapping("/{uuid}/thumbnail")
     public ResponseEntity<FileSystemResource> getThumbnail(@PathVariable String uuid){
         UUID videoUUID = UUID.fromString(uuid);
-        return videoService.getThumbnailFromUUID(videoUUID);
+        return videoServiceImplOld.getThumbnailFromUUID(videoUUID);
     }
 
     @GetMapping("/myVideos")
     public ResponseEntity<Page<Video>> getMyVideos(Pageable pageable, HttpServletRequest request) throws UserNotFoundException{
-        return videoService.getMyVideos(pageable, request);
+        return videoServiceImplOld.getMyVideos(pageable, request);
     }
 
 
@@ -95,18 +95,18 @@ public class VideoController {
     public ResponseEntity<ThumbnailUpdateResponse> updateVideoThumbnail(@PathVariable String uuid, @RequestPart("thumbnail") MultipartFile thumbnailFile, HttpServletRequest request)
             throws ResourceNotFoundException, AccessDeniedException, UserNotFoundException, IOException {
         UUID videoUUID = UUID.fromString(uuid);
-        return videoService.handleThumbnailUpdate(thumbnailFile, videoUUID, request);
+        return videoServiceImplOld.handleThumbnailUpdate(thumbnailFile, videoUUID, request);
     }
 
     @PatchMapping("/{uuid}/update")
     public ResponseEntity<?> updateVideoDetails(@PathVariable String uuid, @RequestBody VideoUpdateRequest videoUpdateRequest, HttpServletRequest request)
             throws  ResourceNotFoundException, AccessDeniedException{
-        return videoService.updateVideoData(UUID.fromString(uuid), videoUpdateRequest, request);
+        return videoServiceImplOld.updateVideoData(UUID.fromString(uuid), videoUpdateRequest, request);
     }
 
     @DeleteMapping("/delete/{uuid}")
     public ResponseEntity<?> deleteVideo(@PathVariable String uuid, HttpServletRequest request) throws IOException, AccessDeniedException, ResourceNotFoundException {
-        return videoService.deleteVideoByUUID(UUID.fromString(uuid), request);
+        return videoServiceImplOld.deleteVideoByUUID(UUID.fromString(uuid), request);
     }
 
 

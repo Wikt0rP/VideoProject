@@ -1,7 +1,7 @@
 package org.example.videoapi21.Kafka;
 
 import org.example.videoapi21.Exception.UnableToSetResourcePath;
-import org.example.videoapi21.Service.VideoService;
+import org.example.videoapi21.Service.VideoServiceImplOld;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
@@ -13,11 +13,11 @@ import java.util.concurrent.Executors;
 @Service
 public class VideoConsumer {
 
-    private final VideoService videoService;
+    private final VideoServiceImplOld videoServiceImplOld;
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
 
-    public VideoConsumer(VideoService videoService) {
-        this.videoService = videoService;
+    public VideoConsumer(VideoServiceImplOld videoServiceImplOld) {
+        this.videoServiceImplOld = videoServiceImplOld;
     }
 
     @KafkaListener(
@@ -51,10 +51,10 @@ public class VideoConsumer {
             }
 
             System.out.println("▶️ Mp4 to HLS conversion started  : " + taskId);
-            String resultPath = videoService.convertToHls(file.getAbsolutePath());
+            String resultPath = videoServiceImplOld.convertToHls(file.getAbsolutePath());
             System.out.println("✅ Successfully converted to HLS: " + taskId);
             if(!resultPath.isEmpty()){
-                videoService.setVideoPath(videoId, resultPath);
+                videoServiceImplOld.setVideoPath(videoId, resultPath);
             }else{
                 throw new UnableToSetResourcePath("Resource not found");
             }

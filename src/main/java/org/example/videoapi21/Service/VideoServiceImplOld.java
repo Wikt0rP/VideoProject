@@ -15,7 +15,6 @@ import org.example.videoapi21.Response.DeleteVideoResponse;
 import org.example.videoapi21.Response.ThumbnailUpdateResponse;
 import org.example.videoapi21.Response.VideoCreateResponse;
 import org.example.videoapi21.Response.VideoUpdateDataResponse;
-import org.hibernate.sql.Delete;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 
@@ -41,9 +40,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-public class VideoService {
+public class VideoServiceImplOld {
     private static final String VIDEO_DIR = "video";
-    private static final String thumbnailPath = "thumbnails/";
 
     @Value("${ffmpeg.path}")
     private String ffmpegPath ;
@@ -53,7 +51,7 @@ public class VideoService {
     private final VideoRepository videoRepository;
     private final UserComponent userComponent;
 
-    public VideoService(VideoProducer videoProducer, VideoRepository videoRepository, UserComponent userComponent) {
+    public VideoServiceImplOld(VideoProducer videoProducer, VideoRepository videoRepository, UserComponent userComponent) {
         this.videoProducer = videoProducer;
         this.videoRepository = videoRepository;
         this.userComponent = userComponent;
@@ -291,33 +289,7 @@ public class VideoService {
         }
     }
 
-    private static BufferedImage removeTransparency(BufferedImage image) {
-        BufferedImage rgbImage = new BufferedImage(
-                image.getWidth(),
-                image.getHeight(),
-                BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = rgbImage.createGraphics();
-        g.setColor(Color.WHITE);
-        g.fillRect(0, 0, image.getWidth(), image.getHeight());
 
-        g.drawImage(image, 0, 0, null);
-        g.dispose();
-        return rgbImage;
-    }
 
-    private static String saveAsJpg(BufferedImage image) throws CouldNotSaveFileException {
-        try {
-            File dir = new File(thumbnailPath);
-            if (!dir.exists()) {
-                dir.mkdirs();
-            }
 
-            String filename = UUID.randomUUID() + ".jpg";
-            File outputFile = new File(thumbnailPath + filename);
-            ImageIO.write(image, "jpg", outputFile);
-            return outputFile.getAbsolutePath();
-        } catch (IOException e) {
-            throw new CouldNotSaveFileException(e.getMessage());
-        }
-    }
 }
