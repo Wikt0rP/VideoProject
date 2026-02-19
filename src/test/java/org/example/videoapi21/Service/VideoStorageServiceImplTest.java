@@ -48,9 +48,6 @@ public class VideoStorageServiceImplTest {
     }
 
 
-
-
-
     @Test
     void saveVideo_saveCorrectly() throws IOException {
         byte[] content = "test".getBytes();
@@ -122,5 +119,49 @@ public class VideoStorageServiceImplTest {
         assertThrows(VideoNotFoundException.class, () -> service.deleteVideoHlsDirectory(playlist.toString()));
     }
 
+    @Test
+    void saveVideo_overwritesExistingFile() throws IOException {
+        UUID uuid = UUID.randomUUID();
+        Path target = videoDir.resolve(uuid + ".mp4");
+
+        Files.write(target, "old".getBytes());
+
+        MultipartFile file = new MockMultipartFile("file", "video.mp4", "video/mp4", "new".getBytes());
+
+        service.saveVideo(file, uuid);
+
+        String content = Files.readString(target);
+        assertEquals("new", content);
+    }
+
+    @Test
+    void saveVideo_throwsIOException_whenDirectoryDoesNotExist() {
+        service = new VideoStorageServiceImpl("Z:/this/path/does/not/exist", hlsDir.toString());
+
+        MultipartFile file = new MockMultipartFile("file", "video.mp4", "video/mp4", "x".getBytes());
+
+        assertThrows(IOException.class, () -> service.saveVideo(file, UUID.randomUUID()));
+    }
+
+    @Test
+    void deleteVideoHlsDirectory_deletesEmptyFolder() throws IOException {
+        Path folder = hlsDir.resolve("emptyVideo");
+        Files.createDirectories(folder);
+
+        Path playlist = folder.resolve("playlist.m3u8");
+        Files.createFile(playlist);
+
+        service.deleteVideoHlsDirectory(playlist.toString());
+
+        assertFalse(Files.exists(folder));
+    }
+
+    @Test
+    void getVideoHlsDirectory_throwsWhenPlaylistHasNoParent() throws IOException {
+        Path playlist = BASE.resolve("playlist.m3u8");
+        Files.createFile(playlist);
+
+        assertThrows(VideoNotFoundException.class, () -> service.getVideoHlsDirectory(playlist.toString()));
+    }
 
 }
