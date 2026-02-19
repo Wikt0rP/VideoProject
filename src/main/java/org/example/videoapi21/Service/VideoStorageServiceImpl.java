@@ -2,6 +2,7 @@ package org.example.videoapi21.Service;
 
 import org.example.videoapi21.Exception.FailedToRemoveFile;
 import org.example.videoapi21.Exception.VideoNotFoundException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,13 +17,33 @@ import java.util.UUID;
 
 @Service
 public class VideoStorageServiceImpl implements VideoStorageService{
-    private static final Path VIDEO_DIR = Paths.get("videos");
-    private static final Path HLS_FILES = Paths.get("hls_output/videos/");
+
+    @Value("${video.dir}")
+    private String videoDir;
+    private Path getVideoDir(){
+        return Paths.get(videoDir);
+    }
+
+    @Value("${video.hls.dir}")
+    private String hlsDir;
+    private Path getHlsPath(){
+        return Paths.get(hlsDir);
+    }
+
+    public VideoStorageServiceImpl() {
+    }
+
+    public VideoStorageServiceImpl(String videoDir, String hlsDir) {
+        this.videoDir = videoDir;
+        this.hlsDir = hlsDir;
+    }
+
+
 
     @Override
     public String saveVideo(MultipartFile file, UUID uuid) throws IOException {
         String fileName = uuid +".mp4";
-        Path path = VIDEO_DIR.resolve(fileName);
+        Path path = getVideoDir().resolve(fileName);
 
         Files.copy(file.getInputStream(), path, StandardCopyOption.REPLACE_EXISTING);
         return path.toAbsolutePath().toString();
@@ -59,10 +80,12 @@ public class VideoStorageServiceImpl implements VideoStorageService{
         }
 
         Path hlsFolder = playlist.getParent();
-
         Path hlsParent = hlsFolder.getParent();
-        if(hlsParent == null || !hlsParent.normalize().equals(HLS_FILES.normalize())){
-            throw new VideoNotFoundException("Parent directory is not %s" + HLS_FILES);
+
+        Path baseHlsDirPath = getHlsPath();
+
+        if(hlsParent == null || !hlsParent.normalize().equals(baseHlsDirPath.normalize())){
+            throw new VideoNotFoundException("Parent directory is not %s" + baseHlsDirPath);
         }
         return hlsFolder;
     }

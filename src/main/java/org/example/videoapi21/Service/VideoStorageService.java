@@ -10,6 +10,8 @@ import java.util.UUID;
 
 public interface VideoStorageService {
     String saveVideo(MultipartFile file, UUID uuid) throws IOException;
+
     void deleteVideoHlsDirectory(String videoPath) throws IOException, VideoNotFoundException,  FailedToRemoveFile;
-    Path getVideoHlsDirectory(String videoPath) throws VideoNotFoundException;
+
+    Path getVideoHlsDirectory(String videoPath)throws VideoNotFoundException;
 }

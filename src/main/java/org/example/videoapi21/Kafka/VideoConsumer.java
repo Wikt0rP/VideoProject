@@ -1,7 +1,8 @@
 package org.example.videoapi21.Kafka;
 
-import org.example.videoapi21.Exception.UnableToSetResourcePath;
-import org.example.videoapi21.Service.VideoServiceImplOld;
+import org.example.videoapi21.Exception.FailedToConvertVideo;
+import org.example.videoapi21.Service.HlsService;
+import org.example.videoapi21.Service.VideoService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
@@ -13,11 +14,13 @@ import java.util.concurrent.Executors;
 @Service
 public class VideoConsumer {
 
-    private final VideoServiceImplOld videoServiceImplOld;
+    private final HlsService hlsService;
+    private final VideoService videoService;
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
 
-    public VideoConsumer(VideoServiceImplOld videoServiceImplOld) {
-        this.videoServiceImplOld = videoServiceImplOld;
+    public VideoConsumer(HlsService hlsService, VideoService videoService) {
+        this.hlsService = hlsService;
+        this.videoService = videoService;
     }
 
     @KafkaListener(
@@ -37,30 +40,27 @@ public class VideoConsumer {
         });
     }
 
-    private void processMessage(String message) throws UnableToSetResourcePath {
+    private void processMessage(String message){
         try {
             String[] parts = message.split("\\|");
             int taskId = Integer.parseInt(parts[0]);
             File file = Paths.get(parts[1]).toFile();
             Long videoId = Long.parseLong(parts[2]);
 
-
             if (!file.exists()) {
-                System.err.println("File does not Exist: " + file.getAbsolutePath());
-                return;
+                throw new FailedToConvertVideo("Input file does not exist: "+ file.getAbsolutePath());
             }
 
-            System.out.println("▶️ Mp4 to HLS conversion started  : " + taskId);
-            String resultPath = videoServiceImplOld.convertToHls(file.getAbsolutePath());
-            System.out.println("✅ Successfully converted to HLS: " + taskId);
-            if(!resultPath.isEmpty()){
-                videoServiceImplOld.setVideoPath(videoId, resultPath);
-            }else{
-                throw new UnableToSetResourcePath("Resource not found");
-            }
+//            System.out.println("▶️ Mp4 to HLS conversion started  : " + taskId);
+            String resultPath = hlsService.convertToHls(file.getAbsolutePath());
 
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+//            System.out.println("✅ Successfully converted to HLS: " + taskId);
+            videoService.setVideoPath(videoId, resultPath);
+
+        } catch (FailedToConvertVideo e){
+            throw e;
+        } catch (Exception e){
+            throw new FailedToConvertVideo("Unexpected error while processing Kafka message", e);
         }
     }
 }
