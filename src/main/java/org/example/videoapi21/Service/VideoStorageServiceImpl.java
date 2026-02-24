@@ -1,5 +1,6 @@
 package org.example.videoapi21.Service;
 
+import jakarta.annotation.PostConstruct;
 import org.example.videoapi21.Exception.FailedToRemoveFile;
 import org.example.videoapi21.Exception.VideoNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,32 +19,26 @@ import java.util.UUID;
 @Service
 public class VideoStorageServiceImpl implements VideoStorageService{
 
-    @Value("${video.dir}")
-    private String videoDir;
-    private Path getVideoDir(){
-        return Paths.get(videoDir);
+    private final Path videoDir;
+    private final Path hlsDir;
+
+    public VideoStorageServiceImpl(
+            @Value("${video.dir}") String videoDirStr,
+            @Value("${video.hls.dir}") String hlsDirStr) {
+        this.videoDir = Paths.get(videoDirStr).toAbsolutePath().normalize();
+        this.hlsDir = Paths.get(hlsDirStr).toAbsolutePath().normalize();
     }
 
-    @Value("${video.hls.dir}")
-    private String hlsDir;
-    private Path getHlsPath(){
-        return Paths.get(hlsDir);
+    @PostConstruct
+    public void init() throws IOException {
+        Files.createDirectories(videoDir);
+        Files.createDirectories(hlsDir);
     }
-
-    public VideoStorageServiceImpl() {
-    }
-
-    public VideoStorageServiceImpl(String videoDir, String hlsDir) {
-        this.videoDir = videoDir;
-        this.hlsDir = hlsDir;
-    }
-
-
 
     @Override
     public String saveVideo(MultipartFile file, UUID uuid) throws IOException {
         String fileName = uuid +".mp4";
-        Path path = getVideoDir().resolve(fileName);
+        Path path = videoDir.resolve(fileName);
 
         Files.copy(file.getInputStream(), path, StandardCopyOption.REPLACE_EXISTING);
         return path.toAbsolutePath().toString();
@@ -53,10 +48,11 @@ public class VideoStorageServiceImpl implements VideoStorageService{
     public void deleteVideoHlsDirectory(String videoPath) throws IOException, VideoNotFoundException,  FailedToRemoveFile{
         Path directory = getVideoHlsDirectory(videoPath);
 
-        try(var walk = Files.walk(directory)){
-            walk.sorted(Comparator.reverseOrder())
-                    .map(Path::toFile)
-                    .forEach(VideoStorageServiceImpl::deleteFile);
+        try (var walk = Files.walk(directory)) {
+            var pathsToDelete = walk.sorted(Comparator.reverseOrder()).toList();
+            for (Path p : pathsToDelete) {
+                deleteFile(p.toFile());
+            }
         }
     }
 
@@ -74,18 +70,19 @@ public class VideoStorageServiceImpl implements VideoStorageService{
             throw new VideoNotFoundException("Video path is empty / null");
         }
 
-        Path playlist = Paths.get(videoPath);
+        Path playlist = Paths.get(videoPath).toAbsolutePath().normalize();
         if(!Files.exists(playlist)){
             throw new VideoNotFoundException("Video file does not exist: " + videoPath);
         }
 
         Path hlsFolder = playlist.getParent();
+        if (hlsFolder == null) {
+            throw new VideoNotFoundException("Invalid path structure for: " + videoPath);
+        }
+
         Path hlsParent = hlsFolder.getParent();
-
-        Path baseHlsDirPath = getHlsPath();
-
-        if(hlsParent == null || !hlsParent.normalize().equals(baseHlsDirPath.normalize())){
-            throw new VideoNotFoundException("Parent directory is not %s" + baseHlsDirPath);
+        if (hlsParent == null || !hlsParent.normalize().equals(this.hlsDir)) {
+            throw new VideoNotFoundException("Parent directory is not " + this.hlsDir);
         }
         return hlsFolder;
     }

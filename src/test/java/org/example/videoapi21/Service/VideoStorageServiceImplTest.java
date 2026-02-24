@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class VideoStorageServiceImplTest {
 
-    private static final Path BASE =  Paths.get("src/test/java/org/example/videoapi21/testFiles");
+    private static final Path BASE = Paths.get("src/test/java/org/example/videoapi21/testFiles").toAbsolutePath().normalize();
     private Path videoDir;
     private Path hlsDir;
 
@@ -34,12 +34,10 @@ public class VideoStorageServiceImplTest {
 
     @BeforeEach
     void setup() throws IOException {
+        TestFileUtils.deleteDirectory(BASE);
+
         videoDir = BASE.resolve("videos");
         hlsDir = BASE.resolve("hls");
-
-        TestFileUtils.deleteDirectory(videoDir);
-        TestFileUtils.deleteDirectory(hlsDir);
-        TestFileUtils.deleteDirectory(BASE.resolve("other"));
 
         Files.createDirectories(videoDir);
         Files.createDirectories(hlsDir);
@@ -159,6 +157,7 @@ public class VideoStorageServiceImplTest {
     @Test
     void getVideoHlsDirectory_throwsWhenPlaylistHasNoParent() throws IOException {
         Path playlist = BASE.resolve("playlist.m3u8");
+
         Files.createFile(playlist);
 
         assertThrows(VideoNotFoundException.class, () -> service.getVideoHlsDirectory(playlist.toString()));

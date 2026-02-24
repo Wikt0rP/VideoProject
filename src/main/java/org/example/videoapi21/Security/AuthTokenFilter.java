@@ -37,22 +37,12 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException, UsernameNotFoundException {
 
-        // 🔥 LOGI DIAGNOSTYCZNE
-        logger.info("=== AuthTokenFilter START ===");
-        logger.info("Request: {} {}", request.getMethod(), request.getRequestURI());
-        logger.info("Content-Type: {}", request.getContentType());
-        logger.info("Authorization Header: {}", request.getHeader("Authorization"));
 
         try {
             String jwt = JwtUtils.getJwtFromRequest(request);
-            logger.info("Extracted JWT: {}", jwt);
 
             if (jwt != null && jwtUtils.validateToken(jwt)) {
-                logger.info("JWT is valid");
-
                 String username = jwtUtils.extractUsername(jwt);
-                logger.info("Extracted username: {}", username);
-
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
                 UsernamePasswordAuthenticationToken authentication =
@@ -65,16 +55,12 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
-                logger.info("Authentication set for user {}", username);
             } else {
                 logger.warn("JWT is NULL or INVALID");
             }
         } catch (Exception e) {
             logger.error("Cannot set user authentication: {}", e.getMessage(), e);
         }
-
-        logger.info("=== AuthTokenFilter END ===\n");
-
         filterChain.doFilter(request, response);
     }
 }
