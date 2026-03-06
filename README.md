@@ -1,6 +1,6 @@
 # VideoAPI21
 
-A simple video upload and playback application built with Spring Boot and vanilla JavaScript.
+A simple video upload and playback application built with Spring Boot and JavaScript.
 
 ## Requirements
 
